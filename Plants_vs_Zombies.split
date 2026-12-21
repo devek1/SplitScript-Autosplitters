@@ -1,0 +1,558 @@
+enum Build {
+    GOTYSteam,
+    GOTY,
+    PreGOTY,
+    //RU3467,
+    //INT7924,
+    SetSeedV5_1,
+}
+
+enum Result: i32 {
+    Null,
+    Won,
+    Lost,
+    Restart,
+    Quit,
+    QuitApp,
+    Cheat,
+}
+enum Scene: i32 {
+    Loading,
+    Menu,
+    LevelIntro,
+    InGame,
+    GameOver,
+    Award,
+    Credits,
+    Challenge,
+}
+
+enum BGM: i32 {
+    Null = -1,
+    Grasswalk = 1,
+    Moongrains,
+    WateryGraves,
+    RigorMormist,
+    GrazeTheRoof,
+    ChooseYourSeeds,
+    CrazyDave,
+    ZenGarden,
+    Cerebrawl,
+    Loonboon,
+    Conveyor,
+    BraniacManiac,
+    ZombiesOnYourLawn,
+    NumMusicTunes,
+}
+
+enum Mode: i32 {
+    Adventure,
+    SurvivalDay,
+    SurvivalNight,
+    SurvivalPool,
+    SurvivalFog,
+    SurvivalRoof,
+    SurvivalHardDay,
+    SurvivalHardNight,
+    SurvivalHardPool,
+    SurvivalHardFog,
+    SurvivalHardRoof,
+    SurvivalEndlessDay, //Limbo
+    SurvivalEndlessNight, //Limbo
+    SurvivalEndlessPool,
+    SurvivalEndlessFog, //Limbo
+    SurvivalEndlessRoof, //Limbo
+    WarAndPeas,
+    WallnutBowling,
+    SlotMachine,
+    RainingSeeds,
+    Beghouled,
+    Invisighoul,
+    SeeingStars,
+    Zombiquarium,
+    BeghouledTwist,
+    LittleTrouble,
+    PortalCombat,
+    Column,
+    BobsledBonanza,
+    Speed,
+    WhackAZombie,
+    LastStand,
+    WarAndPeas2,
+    WallnutBowling2,
+    PogoParty2,
+    ZombossRevenge,
+    ArtChallengeWallnut, //Limbo
+    SunnyDay, //Limbo
+    Resodded, //Limbo
+    Bplaytimeime, //Limbo
+    ArtChallengeSunflower, //Limbo
+    AirRaid, //Limbo
+    Ice, //Limbo
+    ZenGarden, //no win
+    HighGravity, //Limbo
+    GraveDanger, //Limbo
+    Shovel, //Limbo
+    StormyNight, //Limbo
+    BungeeBlitz, //Limbo
+    Squirrel, //Limbo
+    TreeOfWisdom, //no win
+    Vasebreaker,
+    ToTheLeft,
+    ThirdVase,
+    ChainReaction,
+    MIsForMetal,
+    ScaryPotter,
+    HokeyPokey,
+    AnotherChainReaction,
+    AceOfVase,
+    VasebreakerEndless,
+    IZombie,
+    IZombieToo,
+    CanYouDigIt,
+    TotallyNuts,
+    DeadZeppelin,
+    MeSmash,
+    ZomBoogie,
+    ThreeHitWonder,
+    AllYourBrainz,
+    IZombieEndless,
+    Upsell, //no win
+    Intro, //no win
+    NUM_GAME_MODES,
+}
+
+tickRate {
+    attached: 200,
+    detached: 4,
+}
+
+fn is_standard_level() {
+    return current.gameMode == Mode.Adventure || (current.gameMode != Mode.LastStand
+        && minigames.contains(current.gameMode))
+}
+fn is_seed_select_level() {
+    return seed_select_modes.contains(current.gameMode) || (current.gameMode == Mode.Adventure
+        && if current.NGPlus {
+            ngplus_seed_select.contains(current.advLevel)
+        } else {
+            anyp_seed_select.contains(current.advLevel)
+        })
+}
+
+let build: Build;
+let module: Module;
+let hundo_first_minigame = false;
+let hundo_first_puzzle = false;
+let hundo_first_normal_survival = false;
+let hundo_first_hard_survival = false;
+let endless_modes = [Mode.SurvivalEndlessDay, Mode.SurvivalEndlessNight, Mode.SurvivalEndlessPool,
+    Mode.SurvivalEndlessFog, Mode.SurvivalEndlessRoof, Mode.VasebreakerEndless, Mode.IZombieEndless,
+]
+let survival_modes = [Mode.SurvivalDay, Mode.SurvivalNight, Mode.SurvivalPool, Mode.SurvivalFog,
+    Mode.SurvivalRoof, Mode.SurvivalHardDay, Mode.SurvivalHardNight, Mode.SurvivalHardPool,
+    Mode.SurvivalHardFog,
+    Mode.SurvivalHardRoof, Mode.SurvivalEndlessDay, Mode.SurvivalEndlessNight,
+    Mode.SurvivalEndlessPool,
+    Mode.SurvivalEndlessFog, Mode.SurvivalEndlessRoof,]
+let seed_select_modes = [Mode.SurvivalDay, Mode.SurvivalNight, Mode.SurvivalPool, Mode.SurvivalFog,
+    Mode.SurvivalRoof, Mode.SurvivalHardDay, Mode.SurvivalHardNight, Mode.SurvivalHardPool,
+    Mode.SurvivalHardFog,
+    Mode.SurvivalHardRoof, Mode.SurvivalEndlessDay, Mode.SurvivalEndlessNight,
+    Mode.SurvivalEndlessPool,
+    Mode.SurvivalEndlessFog, Mode.SurvivalEndlessRoof,
+    Mode.WarAndPeas, Mode.SeeingStars, Mode.BobsledBonanza, Mode.Speed, Mode.LastStand,
+    Mode.WarAndPeas2, Mode.PogoParty2, Mode.ArtChallengeWallnut, Mode.SunnyDay, Mode.Resodded,
+    Mode.Bplaytimeime, Mode.ArtChallengeSunflower, Mode.AirRaid, Mode.HighGravity, Mode.GraveDanger,]
+let unbeatable_modes = [Mode.Ice, Mode.ZenGarden, Mode.TreeOfWisdom, Mode.Upsell, Mode.Intro]
+let minigames = [Mode.WarAndPeas, Mode.WallnutBowling, Mode.SlotMachine,
+    Mode.RainingSeeds, Mode.Beghouled, Mode.Invisighoul, Mode.SeeingStars, Mode.Zombiquarium,
+    Mode.BeghouledTwist, Mode.LittleTrouble, Mode.PortalCombat, Mode.Column, Mode.BobsledBonanza,
+    Mode.Speed, Mode.WhackAZombie, Mode.LastStand, Mode.WarAndPeas2, Mode.WallnutBowling2,
+    Mode.PogoParty2,
+    Mode.ZombossRevenge, Mode.ArtChallengeWallnut, Mode.SunnyDay, Mode.Resodded, Mode.Bplaytimeime,
+    Mode.ArtChallengeSunflower, Mode.AirRaid, Mode.Ice, Mode.ZenGarden, Mode.HighGravity,
+    Mode.GraveDanger, Mode.Shovel, Mode.StormyNight, Mode.BungeeBlitz, Mode.Squirrel,]
+let anyp_seed_select = [8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24, 26, 27, 28, 29, 31,
+    32, 33, 34, 36, 37, 38, 39, 41, 42, 43, 44, 46, 47, 48, 49,];
+let ngplus_seed_select = [1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 21, 22, 23, 24,
+    26, 27, 28, 29, 31, 32, 33, 34, 36, 37, 38, 39, 41, 42, 43, 44, 46, 47, 48, 49,];
+/*let name_puzzle = [
+    "Vasebreaker", "To the Left", "Third Vase", "Chain Reaction", "M is for Metal", "Scary Potter",
+    "Hokey Pokey", "Another Chain Reaction", "Ace of Vase", "Vasebreaker Endless",
+    "I, Zombie", "I, Zombie Too", "Can You Dig It?", "Totally Nuts", "Dead Zeppelin", "Me Smash!",
+    "ZomBoogie", "Three Hit Wonder", "All your brainz r belong to us", "I, Zombie Endless",
+];*/
+settings {
+    "General" {
+        "Split after seed selection" => seed: false,
+        "Split every flag (standard levels)" => flag: false,
+    },
+    "Adventure" {
+        "Start on any Adventure level" => adventure_il: true,
+        "Split every round on 4-5" => rounds4_5: false,
+        "Reset on restarting 1-1" => adventure_reset: true,
+        "Split on starting NG+ in Second Adventure" => second_adventure_startngplus: true,
+    },
+    "All Mini-games" {
+        "Split every round on Last Stand" => last_stand: true,
+        "Reset on restarting Slot Machine" => minigames_reset: true,
+    },
+    "All Puzzles" {
+        "First puzzle" => first_puzzle: choice {
+            "Don't autostart on puzzles" => Mode.Adventure default,
+            "Vasebreaker" => Mode.Vasebreaker,
+            "To the Left" => Mode.ToTheLeft,
+            "Third Vase" => Mode.ThirdVase,
+            "Chain Reaction" => Mode.ChainReaction,
+            "M is for Metal" => Mode.MIsForMetal,
+            "Scary Potter" => Mode.ScaryPotter,
+            "Hokey Pokey" => Mode.HokeyPokey,
+            "Another Chain Reaction" => Mode.AnotherChainReaction,
+            "Ace of Vase" => Mode.AceOfVase,
+            "I, Zombie" => Mode.IZombie,
+            "I, Zombie Too" => Mode.IZombieToo,
+            "Can You Dig It?" => Mode.CanYouDigIt,
+            "Totally Nuts" => Mode.TotallyNuts,
+            "Dead Zeppelin" => Mode.DeadZeppelin,
+            "Me Smash!" => Mode.MeSmash,
+            "ZomBoogie" => Mode.ZomBoogie,
+            "Three Hit Wonder" => Mode.ThreeHitWonder,
+            "All your brainz r belong to us" => Mode.AllYourBrainz,
+        },
+        "Reset on restarting the first puzzle" => puzzles_reset: true,
+    },
+    "Survivals" {
+        "Split every flag on Normal Survivals / 2 flags on Hard Survivals" => survival_flags: true,
+    },
+    "100%" {
+        "Split on buying Imitater" => imitater: false,
+        "Split on buying Cob Cannon" => cob_cannon: false,
+        "Split on buying Spikerock" => spikerock: false,
+    },
+    "Endless levels" {
+        "Split every 2 flags on Survival: Endless" => survival_endless_flags: true,
+        "Split every round on Vasebreaker Endless" => vasebreaker_endless_streak: true,
+        "Split every round on I, Zombie Endless" => i_zombie_endless_streak: true,
+        "Reset on restarting" => endless_reset: true,
+    },
+
+    "Legacy Timing" {
+        ///needed start offsets: -6s if the run ends with completing a level (-8.8s if it's NG+), -5s if it ends with reaching a streak goal
+        "Legacy timing (needs offsets)" => legacy: false,
+        /*"Exclude from legacy timing (for category start and end points)" {
+            "NewGame+ start" => ngplus_nolegacy: true,
+            "1-10" => day_nolegacy: false,
+            "2-10" => night_nolegacy: false,
+            "3-10" => pool_nolegacy: false,
+            "4-10" => fog_nolegacy: false,
+            "5-10" => roof_nolegacy: true,
+            "Whack a Zombie" => whack_nolegacy: true,
+            "Dr. Zomboss's Revenge" => zomboss_revenge_nolegacy: false,
+            "Survival: Day" => survival_day_nolegacy: true,
+            "Survival: Roof" => survival_roof_nolegacy: false,
+            "Survival: Day (Hard)" => survival_day_hard_nolegacy: true,
+            "Survival: Roof (Hard)" => survival_roof_hard_nolegacy: false,
+            "Survival: Endless 20 flags" => survival_endless_20flags_nolegacy: true,
+            "Survival: Endless 40 flags" => survival_endless_40flags_nolegacy: true,
+            "Survival: Endless 100 flags" => survival_endless_100flags_nolegacy: true,
+            "Vasebreaker: Endless 10 streak" => vasebreaker_endless_10streak_nolegacy: true,
+            "I, Zombie: Endless 10 streak" => i_zombie_endless_10streak_nolegacy: true,
+            "Art Challenge Wall-nut (Limbo Page)" => art_challenge_wallnut_nolegacy: true,
+        },*/
+    },
+}
+
+state ["popcapgame1.exe", "PlantsVsZombies.exe", "PlantsVsZombiesPATCHED.exe", "SetSeedV5.1.exe"] {
+    base = module.address + match build {
+        Build.PreGOTY => 0x2a9ec0,
+        Build.GOTY => 0x329670,
+        Build.GOTYSteam => 0x331c50,
+        Build.SetSeedV5_1 => 0x41de74,
+    };
+    if build == Build.GOTYSteam {
+        uptime: i32 at base, 0x320, 0x38;
+        // should consistently increase by 100 per second (Plants vs. Zombies's FPS) while the game is open
+        UI: Scene at base, 0x91c;
+        // game UI (1 = main menu, 2 = seed select, 3 = ingame, 5 = prize earned, 7 = level select)
+        BGM: BGM at base, 0x95c, 0x8;
+        // 1 to 12 (6 = Choose Your Seeds, 7 = Crazy Dave)
+        gameMode: Mode at base, 0x918;
+        // 0 = Adventure, 1 to 15 = Survivals, 16 to 35 = Mini-games, 51 to 70 = Puzzles, others = secret / unbeatable levels
+        advLevel: i32 at base, 0x94c, 0x50;
+        // 1 to 50, current value persists and is tied to userdata
+        NGPlus: bool at base, 0x94c, 0x58;
+        // 0 = Any%, 1+ = NG+
+        _playtime: i32? at base, 0x868, 0x5584;
+        // +100 per second, persists on leaving the level
+        _playtimeInactive: i32? at base, 0x868, 0x5580;
+        // +100 per second while ingame, persists on leaving the level
+        _sun: i32? at base, 0x868, 0x5578;
+        _wave: i32? at base, 0x868, 0x5594;
+        _fadeout: i32? at base, 0x868, 0x5618;
+        // activated when grabbing a prize, starts around 600 and decreases by 100 per second
+        _streak: i32? at base, 0x868, 0x178, 0x6c;
+        // used on Level 4-5, Last Stand, and the Endless levels
+        _streakTimer: i32? at base, 0x868, 0x561c;
+        _boardLevel: i32? at base, 0x868, 0x5568;
+        boardLevel = _boardLevel else 0;
+        // activated when passing a round on a level with streaks, starts around 500 and decreases by 100 per second
+        imiUpgrade: bool at base, 0x94c, 0x20c;
+        // binary and tied to userdata, 1 when Imitater has been unlocked
+        cobUpgrade: bool at base, 0x94c, 0x208;
+        // binary and tied to userdata, 1 when Cob Cannon has been unlocked
+        spikeUpgrade: bool at base, 0x94c, 0x204;
+        // binary and tied to userdata, 1 when Spikerock has been unlocked
+        playtime = _playtime else -1;
+        playtimeInactive = _playtimeInactive else -1;
+        sun = _sun else -1;
+        wave = _wave else -1;
+        fadeout = _fadeout else -1;
+        streak = _streak else 0;
+        streakTimer = _streakTimer else 0;
+        boardResult: Result at base, 0x9a8;
+        _prevBoardResult: Result? at base, 0x868, 0x5780;
+        prevBoardResult = _prevBoardResult else Result.Null;
+    } else if build == Build.GOTY {
+        uptime: i32 at base, 0x320, 0x38;
+        UI: Scene at base, 0x91c;
+        BGM: BGM at base, 0x95c, 0x8;
+        gameMode: Mode at base, 0x918;
+        advLevel: i32 at base, 0x94c, 0x4c;
+        NGPlus: bool at base, 0x94c, 0x54;
+        _streak: i32? at base, 0x868, 0x178, 0x6c;
+        streak = _streak else 0;
+        _boardLevel: i32? at base, 0x868, 0x5568;
+        _sun: i32? at base, 0x868, 0x5578;
+        sun = _sun else -1;
+        _playtimeInactive: i32? at base, 0x868, 0x5580;
+        playtimeInactive = _playtimeInactive else -1;
+        _playtime: i32? at base, 0x868, 0x5584;
+        playtime = _playtime else -1;
+        _wave: i32? at base, 0x868, 0x5594;
+        wave = _wave else -1;
+        _fadeout: i32? at base, 0x868, 0x5618;
+        fadeout = _fadeout else -1;
+        _streakTimer: i32? at base, 0x868, 0x561c;
+        _prevBoardResult: Result? at base, 0x868, 0x5780;
+        prevBoardResult = _prevBoardResult else Result.Null;
+        boardLevel = _boardLevel else 0;
+        imiUpgrade: bool at base, 0x94c, 0x208;
+        cobUpgrade: bool at base, 0x94c, 0x204;
+        spikeUpgrade: bool at base, 0x94c, 0x200;
+        streakTimer = _streakTimer else 0;
+        boardResult: Result at base, 0x9a8;
+    } else if build == Build.PreGOTY {
+        uptime: i32 at base, 0x320, 0x28;
+        gameMode: Mode at base, 0x7f8;
+        UI: Scene at base, 0x7fc;
+        BGM: BGM at base, 0x83c, 0x8;
+        advLevel: i32 at base, 0x82c, 0x24;
+        NGPlus: bool at base, 0x82c, 0x2c;
+        _streak: i32? at base, 0x768, 0x160, 0x6c;
+        streak = _streak else 0;
+        _boardLevel: i32? at base, 0x768, 0x5550;
+        boardLevel = _boardLevel else 0;
+        _sun: i32? at base, 0x768, 0x5560;
+        sun = _sun else -1;
+        _playtimeInactive: i32? at base, 0x768, 0x5568;
+        playtimeInactive = _playtimeInactive else -1;
+        _playtime: i32? at base, 0x768, 0x556c;
+        playtime = _playtime else -1;
+        _wave: i32? at base, 0x768, 0x557c;
+        wave = _wave else -1;
+        _fadeout: i32? at base, 0x768, 0x5600;
+        fadeout = _fadeout else -1;
+        _streakTimer: i32? at base, 0x768, 0x5604;
+        streakTimer = _streakTimer else 0;
+        _prevBoardResult: Result? at base, 0x768, 0x5768;
+        prevBoardResult = _prevBoardResult else Result.Null;
+        imiUpgrade: bool at base, 0x82c, 0x1e0;
+        cobUpgrade: bool at base, 0x82c, 0x1dc;
+        spikeUpgrade: bool at base, 0x82c, 0x1d8;
+        boardResult: Result at base, 0x888;
+    } else if build == Build.SetSeedV5_1 {
+        uptime: i32 at base, 0x44c;
+        UI: Scene at base, 0x750;
+        BGM: BGM at base, 0x790, 0x8;
+        gameMode: Mode at base, 0x74c;
+        advLevel: i32 at base, 0x780, 0x20;
+        NGPlus: bool at base, 0x780, 0x28;
+        _streak: i32? at base, 0x6d0, 0x154, 0x6c;
+        streak = _streak else 0;
+        _boardLevel: i32? at base, 0x6d0, 0x5544;
+        boardLevel = _boardLevel else 0;
+        _sun: i32? at base, 0x6d0, 0x5554;
+        sun = _sun else -1;
+        _playtimeInactive: i32? at base, 0x6d0, 0x555c;
+        playtimeInactive = _playtimeInactive else -1;
+        _playtime: i32? at base, 0x6d0, 0x5560;
+        playtime = _playtime else -1;
+        _wave: i32? at base, 0x6d0, 0x5570;
+        wave = _wave else 0;
+        _fadeout: i32? at base, 0x6d0, 0x55f4;
+        fadeout = _fadeout else -1;
+        _streakTimer: i32? at base, 0x6d0, 0x55f8;
+        streakTimer = _streakTimer else 0;
+        _prevBoardResult: Result? at base, 0x6d0, 0x575c;
+        prevBoardResult = _prevBoardResult else Result.Null;
+        imiUpgrade: bool at base, 0x780, 0x1dc;
+        cobUpgrade: bool at base, 0x780, 0x1d8;
+        spikeUpgrade: bool at base, 0x780, 0x1d4;
+        boardResult: Result at base, 0x7d8;
+    }
+}
+
+onAttach {
+    module = await process.mainModule();
+    //print(module.size);
+    //if module.size < 3000000 {throw "Outer compressed EXE";}
+    build = match module.size {
+        3751936 => Build.PreGOTY,
+        4280320 | 4284416 => Build.GOTY,
+        4317184 => Build.GOTYSteam,
+        5107712 => Build.SetSeedV5_1,
+        _ => throw "Unrecognized game version",
+    }
+    /*print("Successfully attached");
+    print(process.name())
+    print(module.fileVersion())
+    print(module.productVersion())
+    print(build)*/
+}
+onStart {
+    hundo_first_minigame = false;
+    hundo_first_puzzle = false;
+    hundo_first_normal_survival = false;
+    hundo_first_hard_survival = false;
+}
+
+start {
+    return if current.gameMode == Mode.Adventure {
+        if current.advLevel > 1 {
+            settings.adventure_il && current.playtime >= 1 && current.playtime <= 25
+        } //Adventure ILs
+            else
+        if current.NGPlus {
+            //NG+ start
+            if settings.legacy /*&& !settings.ngplus_nolegacy*/ {
+                current.playtime >= 1 && current.playtime <= 25
+            } //Legacy
+                else
+            {
+                current.UI == Scene.LevelIntro && current.BGM == BGM.ChooseYourSeeds
+                && old.BGM == BGM.CrazyDave
+            } //accurate
+        } else {
+            current.sun == 50 && old.sun == 150 //Any% and 100%
+        }
+    } else {
+        current.playtime >= 1 && current.playtime <= 25 && (
+            (!unbeatable_modes.contains(current.gameMode)
+                && (survival_modes.contains(current.gameMode)
+                    || minigames.contains(current.gameMode)
+                    || current.gameMode == Mode.VasebreakerEndless
+                    || current.gameMode == Mode.IZombieEndless))
+            || //All Minigames and All Survivals start
+            current.gameMode == settings.first_puzzle
+        )
+    };
+}
+reset {
+    if (current.UI == Scene.Challenge || current.playtime >= old.playtime || current.fadeout != -1) {
+        return false;
+    }
+    return (settings.adventure_reset && current.gameMode == Mode.Adventure
+        && current.boardLevel == 1) ||
+        (settings.minigames_reset && current.gameMode == Mode.SlotMachine) ||
+        (settings.puzzles_reset && settings.first_puzzle != Mode.Adventure
+            && current.gameMode == settings.first_puzzle) ||
+        (settings.endless_reset && endless_modes.contains(current.gameMode))
+}
+
+/*fn legacy_exception_check() -> bool {
+    return match old.gameMode {
+        Mode.Adventure => match old.advLevel {
+            10 => settings.day_nolegacy,
+            20 => settings.night_nolegacy,
+            30 => settings.pool_nolegacy,
+            40 => settings.fog_nolegacy,
+            50 => settings.roof_nolegacy,
+            _ => false,
+        },
+        Mode.WhackAZombie => settings.whack_nolegacy,
+        Mode.ZombossRevenge => settings.zomboss_revenge_nolegacy,
+        Mode.SurvivalHardDay => settings.survival_day_hard_nolegacy,
+        Mode.SurvivalDay => settings.survival_day_nolegacy,
+        Mode.SurvivalHardRoof => settings.survival_roof_hard_nolegacy,
+        Mode.SurvivalRoof => settings.survival_roof_nolegacy,
+        Mode.IZombieEndless => settings.i_zombie_endless_10streak_nolegacy && old.streak == 9,
+        Mode.VasebreakerEndless => settings.vasebreaker_endless_10streak_nolegacy && old.streak == 9,
+        Mode.SurvivalEndlessPool => match old.streak {
+            9 => settings.survival_endless_20flags_nolegacy,
+            19 => settings.survival_endless_40flags_nolegacy,
+            49 => settings.survival_endless_100flags_nolegacy,
+            _ => false,
+        },
+        _ => false,
+    }
+}*/
+fn check_level_streak_setting() -> bool {
+    return match current.gameMode {
+        Mode.VasebreakerEndless => settings.vasebreaker_endless_streak,
+        Mode.IZombieEndless => settings.i_zombie_endless_streak,
+        Mode.Adventure => settings.rounds4_5 && current.advLevel == 35,
+        Mode.SurvivalEndlessPool | Mode.SurvivalEndlessDay | Mode.SurvivalEndlessNight
+        | Mode.SurvivalEndlessFog | Mode.SurvivalEndlessRoof => settings.survival_endless_flags,
+        _ if survival_modes.contains(current.gameMode) => settings.survival_flags,
+        _ => false,
+    }
+}
+split {
+    return (settings.spikerock && current.spikeUpgrade && !old.spikeUpgrade) || (settings.imitater
+        && current.imiUpgrade && !old.imiUpgrade) || (settings.cob_cannon && current.cobUpgrade
+            && !old.cobUpgrade) ||
+        (settings.last_stand && current.gameMode == Mode.LastStand && current.UI == Scene.InGame
+            && old.UI == Scene.InGame && current.streak > old.streak) ||
+        (settings.flag && current.UI == Scene.InGame && old.UI == Scene.InGame && is_standard_level()
+            && current.wave % 10 == 0 && old.wave % 10 != 0) ||
+        (settings.seed && current.UI == Scene.InGame && old.UI == Scene.LevelIntro
+            && current.playtimeInactive > old.playtimeInactive && is_seed_select_level()) ||
+        (settings.second_adventure_startngplus && current.gameMode == Mode.Adventure
+            && current.NGPlus && current.advLevel == 1 && current.UI == Scene.LevelIntro
+            && current.BGM == BGM.ChooseYourSeeds && old.BGM == BGM.CrazyDave) ||
+        if settings.legacy /*&& !legacy_exception_check()*/ {
+            (current.gameMode == Mode.Adventure && old.BGM == BGM.Null
+                && current.advLevel != old.advLevel) ||
+            (current.streak > old.streak && check_level_streak_setting()) ||
+            (current.gameMode != Mode.Adventure && current.boardResult == Result.Won
+                && !unbeatable_modes.contains(old.gameMode)
+                && old.BGM == BGM.Null && old.UI == Scene.InGame && (current.UI == Scene.Award
+                    || current.UI == Scene.Challenge))
+        } else {
+            (current.fadeout != -1 && old.fadeout == -1) ||
+            (current.streakTimer != 0 && old.streakTimer == 0 && check_level_streak_setting())
+        }
+}
+
+whileAttached {
+    setVariable("uptime", current.uptime);
+    setVariable("UI", current.UI);
+    setVariable("BGM", current.BGM);
+    setVariable("Mode", current.gameMode);
+    setVariable("Adventure Progress", `{current.advLevel/10 + 1}-{current.advLevel % 10}`);
+    setVariable("Adventure Level", match current.boardLevel {0 => "N/A",_ => `{current.boardLevel/10 + 1}-{current.boardLevel % 10}`});
+    setVariable("NewGame+", current.NGPlus);
+    setVariable("playtime", current.playtime);
+    setVariable("playtime no seed select", current.playtimeInactive);
+    setVariable("Sun", current.sun);
+    debug setVariable("Wave", current.wave); //don't make the exact wave visible to runners in the release build, because that would be cheating
+    setVariable("fadeout", current.fadeout);
+    setVariable("Streak", current.streak);
+    setVariable("Streak Timer", current.streakTimer);
+    setVariable("Imitater", current.imiUpgrade);
+    setVariable("Cob Cannon", current.cobUpgrade);
+    setVariable("Spikerock", current.spikeUpgrade);
+    setVariable("Board Result", current.boardResult);
+    setVariable("Last Board Result", current.prevBoardResult);
+}
