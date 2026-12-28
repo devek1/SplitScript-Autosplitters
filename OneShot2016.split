@@ -163,7 +163,7 @@ let splits = Map.new();
 let splitsDone;
 let split_on_relaunch = false;
 let split_immediately;
-let save_time;
+let save_time_for_reload;
 
 let gameBeaten = false; //needs to be global scoped for the split closures to use it
 fn all_match(arr, ref) {
@@ -176,7 +176,6 @@ fn all_match(arr, ref) {
 }
 
 setup {
-    print(false && true || true)
 
     splits["exit_house_any%"] = (org, cur) => cur.beatTheGameOnce == 0 && org.room == 4 && cur.room == 13
     splits["generator"] = (org,cur) => cur.beatTheGameOnce == 0 && cur.room == 16 && org.generatorOn != 20 && cur.generatorOn == 20
@@ -207,7 +206,7 @@ setup {
     splits["secret"] = (org, cur) => cur.beatTheGameOnce == 0 && org.room == 91 && cur.room == 135
     splits["bookworm"] = (org, cur) => cur.beatTheGameOnce == 0 && all_match(cur.books,20)
     splits["pancakes"] = (org, cur) => cur.beatTheGameOnce == 0 && cur.room == 53 && org.atePancakes != 20 && cur.atePancakes == 20
-    //splits["return"] = (org,cur) => (cur.room == 60 && cur.eventID == 12 && cur.eventLine > 170 && cur.eventLine < 180) || 
+    splits["return"] = (org,cur) => cur.beatTheGameOnce == 0 && ((cur.room == 60 && cur.eventID == 12 && cur.eventLine > 170 && cur.eventLine < 180) || (cur.room == 61 && cur.eventID == 3 && cur.eventLine > 170 && cur.eventLine < 180))
 }
 onAttach {
     split_immediately = split_on_relaunch
@@ -219,11 +218,8 @@ onAttach {
         0x271000 => Build.Steam32,
         _ => Build.Standalone, //0x275000
     }
-    /*let ruby = await process.module("libruby.so.2.6")
-    print(ruby.address.toString(16)?)
-    print((process.read<address>(ruby.address+0x2F7000) else 0).toString(16));*/
     setVariable("build", build)
-    save_time = false
+    save_time_for_reload = false
 }
 
 onStart {
@@ -249,7 +245,7 @@ split {
     if build == Build.Steam64 {
         if splits["any%_end"](old,current) {
             gameBeaten = true
-            save_time = true
+            save_time_for_reload = true
         }
         for { key, value } in splits {
             if settings.enabled(key) && !splitsDone.contains(key) && value(old,current) {
@@ -265,11 +261,12 @@ split {
 }
 
 gameTime {
-    if save_time {
+    if save_time_for_reload {
         tempFrames = current.igtFrames
+        save_time_for_reload
     }
-    if settings.use_igt {
-        return Duration.fromFrames(current.igtFrames + tempFrames, 60)
+    if settings.use_igt && !split_immediately {
+        return Duration.fromFrames(current.igtFrames + if save_time_for_reload {0} else {tempFrames}, 60)
     }
 }
 
