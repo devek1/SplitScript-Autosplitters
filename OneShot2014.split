@@ -1,0 +1,50 @@
+/*
+Pointer paths by doesthisusername & NERS
+Original ASL Script by SunglassesEmoji & NERS
+SplitScript port by devek1
+
+Switches used:
+1 - hello?/result/temp
+
+Variables used:
+1 - func
+42 - alula state
+*/
+
+state "RPG_RT.exe" {
+    room: i32 at "RPG_RT.exe", 0xD1F70, 0x4;
+    helloTemp: bool at "RPG_RT.exe", 0xD1FF8, 0x20, 0x0;
+    func: i32 at "RPG_RT.exe", 0xD1FF8, 0x28, 0x0;
+    alulaState: i32 at "RPG_RT.exe", 0xD1FF8, 0x28, 0xA4;
+}
+
+settings {
+    "Exit House" => exit_house: true,
+    "Exit Barrens" => exit_barrens: true,
+    "Exit Alula's room" => alula: true,
+    "Exit Glen" => exit_glen: true,
+    "Enter Tower" => enter_tower: true,
+    "Ending" => end: true,
+}
+
+start {
+    return !old.helloTemp && current.helloTemp && current.room == 2
+}
+reset {
+    return !old.helloTemp && current.helloTemp && current.room == 2
+}
+
+split {
+    return (settings.exit_house && old.room == 5 && current.room == 13) ||
+        (settings.exit_barrens && old.room == 18 && current.room == 24) ||
+        (settings.alula && old.room == 28 && current.room == 30 && current.alulaState == 4) ||
+        (settings.exit_glen && old.room == 46 && current.room == 35) ||
+        (settings.enter_tower && old.room == 50 && current.room == 66) ||
+        (settings.end && current.room == 60 && old.func != 12 && current.func == 12)
+}
+whileAttached {
+    setVariable("room", current.room)
+    setVariable("helloTemp", current.helloTemp)
+    setVariable("alulaState", current.alulaState)
+    setVariable("func", current.func)
+}
