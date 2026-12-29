@@ -20,10 +20,11 @@ Variables used:
 */
 
 enum Build {
-    Standalone,
+    Itch32,
+    Itch64,
     Steam32,
     Steam64,
-    Linux
+    SteamLinux
 }
 
 struct Switch {
@@ -35,7 +36,7 @@ let null_trade: [i64;8] = [8,8,8,8,8,8,8,8]
 let null_book: [i64;7] = [8,8,8,8,8,8,8]
 
 state ["oneshot.exe", "oneshot"] {
-    if build == Build.Linux { //global variable symbol IDs - $game_map - 0xBD37, $game_system - 0xCB97, $game_switches - 0xAF07, $game_variables - 0xD867
+    if build == Build.SteamLinux { //global variable symbol IDs - $game_map - 0xBD37, $game_system - 0xCB97, $game_switches - 0xAF07, $game_variables - 0xD867
         igtFrames: i32 at "oneshot", 0xE4778, 0x10, 0x10, 0x1EC;
         _sound: String? at "oneshot", 0xE4778, 0x10, 0x48, 0x40, 0x10, 0x410, 0x10, 0x0, 0x0 as utf8(32); //note: Audio/SE/step_wood.wav for steps in the starting house
         sound = _sound else "";
@@ -59,6 +60,11 @@ state ["oneshot.exe", "oneshot"] {
 
         _alulaState: i32? at "libruby.so.2.6", 0x304DB8, 0x10, 0x78, 0x0, 0x8, 0x10, 0x20, 0x60;
         alulaState = _alulaState else 8;
+        _safeCode: i32? at "libruby.so.2.6", 0x304DB8, 0x10, 0x78, 0x0, 0x8, 0x10, 0x20, 0xA0;
+        safeCode = match _safeCode {
+            Some(x) if x > 200001 => (x >> 1).toString(),
+            _ => "not generated yet"
+        };
     } else if build == Build.Steam64 {
         igtFrames: i32 at "oneshot.exe", 0x45E6D0, 0x10, 0x10, 0x1EC;
         _sound: String? at "oneshot.exe", 0x45E6D0, 0x10, 0x48, 0x40, 0x10, 0x448, 0x10, 0x0, 0x0 as utf8(32); //note: Audio/SE/step_wood.wav for steps in the starting house
@@ -96,8 +102,41 @@ state ["oneshot.exe", "oneshot"] {
 
         _alulaState: i32? at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x398, 0x0, 0x8, 0x10, 0x20, 0x60;
         alulaState = _alulaState else 8;
+        _safeCode: i32? at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x398, 0x0, 0x8, 0x10, 0x20, 0xA0;
+        safeCode = match _safeCode {
+            Some(x) if x > 200001 => (x >> 1).toString(),
+            _ => "not generated yet"
+        };
+    } else if build == Build.Itch64 {
+        igtFrames: i32 at "oneshot.exe", 0x364430, 0x10, 0x10, 0x1EC;
+        _sound: String? at "oneshot.exe", 0x364430, 0x10, 0x48, 0x40, 0x10, 0x448, 0x10, 0x0, 0x0 as utf8(32); //note: Audio/SE/step_wood.wav for steps in the starting house
+        sound = _sound else "";
+        _room: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x28, 0x0, 0x8, 0x18, 0x0; //matches export rb_global_tbl, with offset 0x10
+        room = _room >> 1;
+        _eventID: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x698, 0x0, 0x8, 0x18, 0x0, 0x18, 0x18;
+        eventID = _eventID >> 1;
+        _eventLine: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x698, 0x0, 0x8, 0x18, 0x0, 0x18, 0x60;
+        eventLine = _eventLine >> 1;
+        ramquestFinished: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x70;
+        generatorOn: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0xD8;
+        kipGaveCard: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x200;
+        atePancakes: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x260;
+        roomba: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x278;
+        trades: [i64;8] at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x3F0;
+        resetRamPuzzleOnce: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x430;
+        books: [i64;7] at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x438;
+        beatTheGameOnce: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x4C0;
+        maizeMadeBridges: i32 at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x7B8;
+
+        _alulaState: i32? at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x3b8, 0x0, 0x8, 0x10, 0x20, 0x60;
+        alulaState = _alulaState else 8;
+        _safeCode: i32? at "x64-vcruntime140-ruby250.dll", 0x20B0C0, 0x10, 0x3b8, 0x0, 0x8, 0x10, 0x20, 0xA0;
+        safeCode = match _safeCode {
+            Some(x) if x > 200001 => (x >> 1).toString(),
+            _ => "not generated yet"
+        };
     } else {
-        base: address = module.address + match build {Build.Standalone => 0x236D4C, _ => 0x23384C};
+        base: address = module.address + match build {Build.Itch32 => 0x236D4C, _ => 0x23384C};
         igtFrames: i32 at base, 0x8, 0x1C, 0x1C8;
         //only IGT is actually read here, but I have to include other state fields for the split closures to compile
         trades: [i64;8] = null_trade;
@@ -115,11 +154,16 @@ state ["oneshot.exe", "oneshot"] {
         maizeMadeBridges = 0;
         alulaState = 0;
         sound = "";
+        safeCode = ""
     }
 }
 
 settings {
     "Use IGT" => use_igt: true,
+    "Create a text component of custom variable 'safe' to see your safe code" {
+
+    },
+    //"Show safe code (as variable 'safe')" => safe_code: true,
     "Any% Splits" {
         "Exit House" => exit_house_anypc key "exit_house_any%": true,
         "Generator Powered On" => generator: true,
@@ -157,13 +201,14 @@ settings {
 }
 
 let build;
-let tempFrames;
+let tempFrames = 0;
 let module;
 let splits = Map.new();
 let splitsDone;
 let split_on_relaunch = false;
-let split_immediately;
-let save_time_for_reload;
+let split_immediately = false;
+let saving_time_for_reload;
+//let game_path;
 
 let gameBeaten = false; //needs to be global scoped for the split closures to use it
 fn all_match(arr, ref) {
@@ -176,7 +221,6 @@ fn all_match(arr, ref) {
 }
 
 setup {
-
     splits["exit_house_any%"] = (org, cur) => cur.beatTheGameOnce == 0 && org.room == 4 && cur.room == 13
     splits["generator"] = (org,cur) => cur.beatTheGameOnce == 0 && cur.room == 16 && org.generatorOn != 20 && cur.generatorOn == 20
     splits["exit_barrens"] = (org, cur) => cur.beatTheGameOnce == 0 && org.room == 19 && cur.room == 27
@@ -209,17 +253,54 @@ setup {
     splits["return"] = (org,cur) => cur.beatTheGameOnce == 0 && ((cur.room == 60 && cur.eventID == 12 && cur.eventLine > 170 && cur.eventLine < 180) || (cur.room == 61 && cur.eventID == 3 && cur.eventLine > 170 && cur.eventLine < 180))
 }
 onAttach {
-    split_immediately = split_on_relaunch
+    if split_on_relaunch {
+        split_on_relaunch = false
+        split_immediately = true
+    }
     module = await process.mainModule()
-    print(module.size.toString(16)?)
     build = match module.size {
-        0xE3000 => Build.Linux,
+        0xE3000 => Build.SteamLinux,
         0x4AC000 => Build.Steam64,
         0x271000 => Build.Steam32,
-        _ => Build.Standalone, //0x275000
+        0x3a3000 => Build.Itch64,
+        _ => Build.Itch32, //0x275000
     }
     setVariable("build", build)
-    save_time_for_reload = false
+    saving_time_for_reload = false
+    
+    /*print(path_base)
+    let oneshot = process.follow(module.address,[match build {
+        Build.SteamLinux => 0xE4778,
+        Build.Itch32 => 0x236D4C,
+        Build.Itch64 => 0x364430,
+        Build.Steam32 => 0x23384C,
+        Build.Steam64 => 0x45E6D0
+    }])?
+
+    let path_base = match build {
+        _ if runtime.operatingSystem() == Ok("windows") => "/mnt/", //on native Windows, add an extra / before drive letter
+        Build.Itch32 | Build.Itch64 | Build.Steam32 | Build.Steam64 
+            => `/mnt{process.readUtf8(await process.scanMemory(sig"57 49 4E 45 50 52 45 46 49 58 3D")+11, 1024)?}drive_`, //if running a Windows version through Wine/Proton, paths should be interpreted as being in the Wineprefix
+        _ => "/mnt"
+    }
+
+    game_path = match build {
+        Build.SteamLinux => retry `{path_base}{process.readUtf8(process.follow(module.address,[0xE4778,0x10,0x58,0x10,0xA8]) else 0, 1024)?}`,
+        Build.Steam64 => retry `{match runtime.operatingSystem() {
+            Ok("windows") => "/mnt/" ,
+            _ => module.path()?.replaceAll("common/OneShot/oneshot.exe","compatdata/420530/pfx/drive_")?,
+            }}{
+            process.readUtf8(process.follow(module.address,[0x45E6D0,0x10,0x58,0xA8])?, 1024)?.replaceAll("\\", "/")?.replaceAll("./","")?.replaceAll("C:","c")?}`,
+        _ => ""
+    }*/
+    /*let docs_path_raw = process.readUtf8(process.follow(oneshot,match build {
+        Build.SteamLinux => [0x10,0x58,0x10,0x88],
+        _ => [0x10,0x58,0x88]
+    })?,1024)?
+    if build != Build.SteamLinux {
+        docs_path_raw = `{docs_path_raw.charAt(0)?.toString().toAsciiLowerCase()}{docs_path_raw.slice(2,docs_path_raw.byteLength())?.replaceAll("\\", "/")?}` //convert drive letter paths to WASI filesystem, also make the drive letter lowercase to match the 
+    }
+    game_path = `{path_base}{docs_path_raw}`*/
 }
 
 onStart {
@@ -238,14 +319,13 @@ reset {
 }
 
 split {
-    if (split_immediately) {
+    if split_immediately {
         split_immediately = false
         return true
     }
     if build == Build.Steam64 {
         if splits["any%_end"](old,current) {
             gameBeaten = true
-            save_time_for_reload = true
         }
         for { key, value } in splits {
             if settings.enabled(key) && !splitsDone.contains(key) && value(old,current) {
@@ -261,30 +341,25 @@ split {
 }
 
 gameTime {
-    if save_time_for_reload {
+    if saving_time_for_reload {
         tempFrames = current.igtFrames
-        save_time_for_reload
     }
     if settings.use_igt && !split_immediately {
-        return Duration.fromFrames(current.igtFrames + if save_time_for_reload {0} else {tempFrames}, 60)
+        return Duration.fromFrames(current.igtFrames + if saving_time_for_reload {0} else {tempFrames}, 60)
     }
 }
 
 whileAttached {
+    //setVariable("fake save path", game_path)
+    setVariable("safe", current.safeCode)
     setVariable("igtFrames", current.igtFrames)
-    if build == Build.Steam64 {
-        setVariable("eventID", current.eventID)
-        setVariable("room", current.room)
-        setVariable("eventLine", current.eventLine)
-        setVariable("sound", current.sound)
-        setVariable("NG+",current.beatTheGameOnce)
-    }
-    if build == Build.Linux {
-        setVariable("eventID", current.eventID)
-        setVariable("room", current.room)
-        setVariable("eventLine", current.eventLine)
-        setVariable("sound", current.sound)
-        setVariable("NG+",current.beatTheGameOnce)
-        setVariable("alulaState",current.alulaState)
+    setVariable("eventID", current.eventID)
+    setVariable("room", current.room)
+    setVariable("eventLine", current.eventLine)
+    setVariable("sound", current.sound)
+    setVariable("NG+",current.beatTheGameOnce)
+
+    if !saving_time_for_reload && ((current.room == 60 && current.eventID == 12 && current.eventLine > 189 && current.eventLine < 196) || (current.room == 61 && current.eventID == 3 && current.eventLine > 124 && current.eventLine < 814)) {
+        saving_time_for_reload = true
     }
 }
