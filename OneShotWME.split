@@ -1,0 +1,155 @@
+enum Runtime {
+    WineMono,
+    DotNetFramework,
+}
+
+struct CSList {
+    list: address,
+    syncRoot: u64,
+    size: i32,
+    version: i32,
+}
+
+struct Timers {
+    system: i32,
+    game: i32,
+}
+
+
+state "OneShotMG.exe" {
+    wm: address = windowMan;
+    if _runtime == Runtime.WineMono {
+        timers: Timers at wm, 0xEC;
+        igtActive: bool at wm, 0xF4;
+        windows: CSList at wm, 0x18, 0x10;
+        oneshotWindow: address = {
+            let res: address = 0;
+            for i in 0..<windows.size {
+                let window: address = process.follow(windows.list,[0x20 + i as i64*8]) else continue;
+                setVariable("window address", window.toString(16)?)
+                setVariable("window name address", process.follow(window,[0x18])?.toString(16))
+                setVariable("window name", process.readUtf16Le(process.follow(window,[0x18])? + 0x14,15) else continue)
+                if (process.readUtf16Le(process.follow(window,[0x18])? + 0x14,15) else continue) == "oneshot_appname" {res = window; break;}
+            }
+            res
+        };
+    }
+    else {
+        /*timers: Timers at "OneShotMG.exe", 0xA249C, 0x80, 0xFD8, 0xA8, 0x18, 0x568, 0x20, 0x28, 0xb8; //everytyhing before the last offset is pointer to Window Manager (NOT RELIABLE)
+        _windows: CSList at "OneShotMG.exe", 0xA249C, 0x80, 0xFD8, 0xA8, 0x18, 0x568, 0x20, 0x28, 0x10, 0x8; 
+        windows = _windows;*/
+        timers: Timers at wm, 0xB8;
+        igtActive: bool at wm, 0xC8;
+        //windowCount: i32 at wm, 0x10, 0x20;
+
+        windows: CSList at wm, 0x10, 0x8;
+        oneshotWindow: address = {
+            setVariable("windows List", windows.list.toString(16)?)
+            let res: address = 0;
+            for i in 0..<windows.size {
+                let window: address = windows.list.offset(0x10 + 8*i) //process.follow(windows.list,[0x10 + i as i64*8]) else continue;
+                setVariable("test0", window.toString(16)?)
+                setVariable("test", process.readUtf16Le(process.follow(window,[0,0x10])? + 0xC,15) else continue)
+                if (process.readUtf16Le(process.follow(window,[0,0x10])? + 0xC,15) else continue) == "oneshot_appname" {res = window; break;}
+            }
+            res
+        };
+        _mapId: i32? at oneshotWindow, 0xD8, 0x118;
+        mapId = _mapId else -1;
+    }
+}
+
+let _runtime
+let windowMan
+let module
+let header
+
+fn bytes(n: address) -> [u8] {
+    return [
+        n as u8,
+        (n >> 8) as u8,
+        (n >> 16) as u8,
+        (n >> 24) as u8,
+        (n >> 32) as u8,
+        (n >> 40) as u8,
+        (n >> 48) as u8,
+        (n >> 56) as u8,
+    ]
+}
+
+let ranges;
+fn multiRangeScan(signature, ranges: [MemoryRange], offset_result) {
+    for range in ranges {
+        match await process.scanOnce(range.address, range.size, signature) {
+            None => 0,
+            Some(x) => return x.offset(offset_result)
+        }
+    }
+    return 0
+}
+fn dynamicScan(signature, offset_result, min_address, max_address) {
+    return match min_address {
+        0 => await multiRangeScan(signature, ranges, offset_result),
+        _ => (await process.scan(min_address+0x80, max_address as u64 - min_address as u64 - 0x80, signature)).offset(offset_result)
+    }
+}
+
+onAttach {
+    windowMan = 0;
+    let start = Instant.now()
+    module = await process.mainModule();
+    _runtime = match process.loadedModule("libmono-2.0-x86_64.dll") {
+        Some(_) => Runtime.WineMono,
+        None => Runtime.DotNetFramework
+    }
+    header = match _runtime {
+        Runtime.DotNetFramework => 8,
+        Runtime.WineMono => 0x10
+    }
+    setVariable("Runtime", _runtime)
+    ranges = []
+    for range in process.memoryRanges() {
+        if range.writable && !range.executable {
+            ranges.push(range)
+        }
+    }
+    /*let test = await dynamicScan(Signature.masked(bytes(0x01712958),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?, -0x38, 0x11713658, module.address)
+    print(test.toString(16))
+    print(process.follow(test,match _runtime {Runtime.DotNetFramework => [0x10,0x8], Runtime.WineMono => [0x18,0x10]}))*/
+
+    while windowMan == 0 || match process.follow(windowMan,[header+8,header]) {Ok(x) => false, Err(_) => true} {
+        let verStr = await multiRangeScan(sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00", ranges, -4-header)
+        windowMan = await dynamicScan(Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?, -0x38-header, windowMan, module.address)
+        /*if _runtime == Runtime.DotNetFramework { //NOTE: offsets to be changed somewhat
+            let verStr = await multiRangeScan(sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00", ranges, -0xC) //process.scan(0,module.address as u64,sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00") - 0xC; //string match for "v1.[any two characters]."
+
+            windowMan = await dynamicScan(Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?, -0x38, windowMan, module.address) //process.scan(0,module.address as u64, Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?) - 0x38
+        } else {
+            let verStr = await multiRangeScan(sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00", ranges, -0x14) //await process.scan(0,module.address as u64,sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00") - 0x14 //string match for "v1.[any two characters]."
+            windowMan = await dynamicScan(Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?, -0x40, windowMan, module.address) //await process.scan(0,module.address as u64, Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?) - 0x40
+        }*/
+    }
+    //print((process.follow(windowMan,match _runtime {Runtime.DotNetFramework => [0x0,0x10,0x8], Runtime.WineMono => [0x18,0x10]}) else 0).toString(16))
+    print(start.elapsed().totalSeconds())
+    setVariable("Game1.windowMan", windowMan.toString(16))
+}
+
+onDetach {
+    setVariable("Game1.windowMan","None")
+    setVariable("Game1.windowMan.windows","None")
+    setVariable("OneShot window","None")
+}
+
+gameTime {
+    return Duration.fromFrames(current.timers.game,60)
+}
+
+
+whileAttached {
+    setVariable("Game1.windowMan.windows", current.windows)
+    setVariable("OneShot window pointer",current.oneshotWindow.toString(16) else "None")
+    setVariable("Time (frames)",current.timers)
+    if _runtime == Runtime.DotNetFramework {
+        setVariable("Map ID", current._mapId)
+    }
+}
