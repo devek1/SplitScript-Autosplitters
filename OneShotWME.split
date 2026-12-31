@@ -212,9 +212,9 @@ setup {
     splits["enter_elevator_ng+"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 222 && cur.mapId == 228
     splits["enter_study"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 222 && cur.mapId == 249
     splits["enter_credits_room"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 259 && cur.mapId == 243
-    splits["ng+_end"] = (org,cur) => cur.beatTheGameOnce && cur.mapId == 255 && cur.eventID == 3 && cur.eventPage != Some(-1) && org.eventCommandIndex < 153 && cur.eventCommandIndex >= 153
+    splits["ng+_end"] = (org,cur) => cur.beatTheGameOnce && cur.mapId == 255 && cur.eventID == 3 && cur.eventPage != Some(-1) && org.eventCommandIndex < 106 && cur.eventCommandIndex >= 106
 
-    splits["shock"] = (org,cur) => !cur.beatTheGameOnce && cur.mapId == 16 && cur.eventID == 8 && cur.eventID == -1
+    splits["shock"] = (org,cur) => !cur.beatTheGameOnce && cur.mapId == 16 && cur.eventID == 8 && org.eventCommandIndex < 11 && cur.eventCommandIndex >= 11
     splits["ram_whisperer"] = (org, cur) => !cur.beatTheGameOnce && cur.mapId == 29 && !flag(org.flags,14) && flag(cur.flags,14) && !flag(cur.flags,134)
     splits["extreme_bartering"] = (org, cur) => !cur.beatTheGameOnce && cur.mapId == 37 && all_flags(cur.flags,[126,127,128,129,130,131,132,133]) && !all_flags(org.flags,[126,127,128,129,130,131,132,133])
     splits["we_ride_at_dawn"] = (org, cur) => !cur.beatTheGameOnce && cur.mapId == 130 && flag(org.flags,79) && !flag(cur.flags,79) 
