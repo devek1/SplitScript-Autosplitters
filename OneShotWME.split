@@ -20,44 +20,67 @@ state "OneShotMG.exe" {
     wm: address = windowMan;
     if _runtime == Runtime.WineMono {
         timers: Timers at wm, 0xEC;
-        igtActive: bool at wm, 0xF4;
+        isIgtActive: bool at wm, 0xF4;
         windows: CSList at wm, 0x18, 0x10;
         oneshotWindow: address = {
             let res: address = 0;
             for i in 0..<windows.size {
-                let window: address = process.follow(windows.list,[0x20 + i as i64*8]) else continue;
-                setVariable("window address", window.toString(16)?)
-                setVariable("window name address", process.follow(window,[0x18])?.toString(16))
-                setVariable("window name", process.readUtf16Le(process.follow(window,[0x18])? + 0x14,15) else continue)
-                if (process.readUtf16Le(process.follow(window,[0x18])? + 0x14,15) else continue) == "oneshot_appname" {res = window; break;}
+                let window: address = windows.list.offset(0x20 + i as i64*8);
+                if (process.readUtf16Le(process.follow(window,[0x0,0x18])? + 0x14,15) else continue) == "oneshot_appname" {res = window; break;}
             }
             res
         };
+        mapId: i32 at oneshotWindow, 0xE0, 0x120;
+        _eventID: i32? at oneshotWindow, 0xE0, 0x88, 0x5C;
+        eventID = _eventID else -1;
+        eventPage: i32? at oneshotWindow, 0xE0, 0x88, 0x60;
+        _eventCommandIndex: i32? at oneshotWindow, 0xE0, 0x88, 0x48;
+        eventCommandIndex = _eventCommandIndex else -1;
+        flags: [u64;8] at oneshotWindow, 0xD0, 0x18, 0x20;
+        beatTheGameOnce = flag(flags, 152);
+        vars: [i32;125] at oneshotWindow, 0xD8, 0x10, 0x20;
     }
     else {
-        /*timers: Timers at "OneShotMG.exe", 0xA249C, 0x80, 0xFD8, 0xA8, 0x18, 0x568, 0x20, 0x28, 0xb8; //everytyhing before the last offset is pointer to Window Manager (NOT RELIABLE)
-        _windows: CSList at "OneShotMG.exe", 0xA249C, 0x80, 0xFD8, 0xA8, 0x18, 0x568, 0x20, 0x28, 0x10, 0x8; 
-        windows = _windows;*/
         timers: Timers at wm, 0xB8;
-        igtActive: bool at wm, 0xC8;
+        isIgtActive: bool at wm, 0xC8;
         //windowCount: i32 at wm, 0x10, 0x20;
 
         windows: CSList at wm, 0x10, 0x8;
         oneshotWindow: address = {
-            setVariable("windows List", windows.list.toString(16)?)
             let res: address = 0;
             for i in 0..<windows.size {
-                let window: address = windows.list.offset(0x10 + 8*i) //process.follow(windows.list,[0x10 + i as i64*8]) else continue;
-                setVariable("test0", window.toString(16)?)
-                setVariable("test", process.readUtf16Le(process.follow(window,[0,0x10])? + 0xC,15) else continue)
+                let window: address = windows.list.offset(0x10 + 8*i)
                 if (process.readUtf16Le(process.follow(window,[0,0x10])? + 0xC,15) else continue) == "oneshot_appname" {res = window; break;}
             }
             res
         };
-        _mapId: i32? at oneshotWindow, 0xD8, 0x118;
-        mapId = _mapId else -1;
+        mapId: i32 at oneshotWindow, 0xD8, 0x118;
+        _eventID: i32? at oneshotWindow, 0xD8, 0x80, 0x54;
+        eventID = _eventID else -1;
+        eventPage: i32? at oneshotWindow, 0xD8, 0x80, 0x58;
+        _eventCommandIndex: i32? at oneshotWindow, 0xD8, 0x80, 0x40;
+        eventCommandIndex = _eventCommandIndex else -1;
+        flags: [u64;8] at oneshotWindow, 0xC8, 0x10, 0x10;
+        beatTheGameOnce = flag(flags, 152);
+        vars: [i32;125] at oneshotWindow, 0xD0, 0x8, 0x10;
     }
 }
+
+fn flag(_flags, id) {
+    if id > 500 {return false}
+    return _flags[id/64] & 1<<(id as u64%64) != 0
+}
+fn all_flags(_flags, ids) {
+    for id in ids {
+        if !flag(_flags,id) {return false}
+    }
+    return true
+}
+/*fn read_string(ptr) -> String? {
+    let base = process.read(ptr) else return None;
+    let len: u32 = process.read(base.offset(header)) else return None;
+    return process.readUtf16Le(base.offset(header+4), len).discardError()
+}*/
 
 let _runtime
 let windowMan
@@ -90,7 +113,7 @@ fn multiRangeScan(signature, ranges: [MemoryRange], offset_result) {
 fn dynamicScan(signature, offset_result, min_address, max_address) {
     return match min_address {
         0 => await multiRangeScan(signature, ranges, offset_result),
-        _ => (await process.scan(min_address+0x80, max_address as u64 - min_address as u64 - 0x80, signature)).offset(offset_result)
+        _ => (await process.scan(min_address+0x60, max_address as u64 - min_address as u64 - 0x60, signature)).offset(offset_result)
     }
 }
 
@@ -113,43 +136,140 @@ onAttach {
             ranges.push(range)
         }
     }
-    /*let test = await dynamicScan(Signature.masked(bytes(0x01712958),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?, -0x38, 0x11713658, module.address)
-    print(test.toString(16))
-    print(process.follow(test,match _runtime {Runtime.DotNetFramework => [0x10,0x8], Runtime.WineMono => [0x18,0x10]}))*/
 
     while windowMan == 0 || match process.follow(windowMan,[header+8,header]) {Ok(x) => false, Err(_) => true} {
         let verStr = await multiRangeScan(sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00", ranges, -4-header)
-        windowMan = await dynamicScan(Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?, -0x38-header, windowMan, module.address)
-        /*if _runtime == Runtime.DotNetFramework { //NOTE: offsets to be changed somewhat
-            let verStr = await multiRangeScan(sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00", ranges, -0xC) //process.scan(0,module.address as u64,sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00") - 0xC; //string match for "v1.[any two characters]."
-
-            windowMan = await dynamicScan(Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?, -0x38, windowMan, module.address) //process.scan(0,module.address as u64, Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?) - 0x38
-        } else {
-            let verStr = await multiRangeScan(sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00", ranges, -0x14) //await process.scan(0,module.address as u64,sig"76 00 31 00 2E 00 3? 00 3? 00 2E 00") - 0x14 //string match for "v1.[any two characters]."
-            windowMan = await dynamicScan(Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?, -0x40, windowMan, module.address) //await process.scan(0,module.address as u64, Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?) - 0x40
-        }*/
+        windowMan = await dynamicScan(Signature.masked(bytes(verStr),[0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,])?, -0x30-header, windowMan, module.address)
+        debug print(windowMan.toString(16))
     }
     //print((process.follow(windowMan,match _runtime {Runtime.DotNetFramework => [0x0,0x10,0x8], Runtime.WineMono => [0x18,0x10]}) else 0).toString(16))
     print(start.elapsed().totalSeconds())
-    setVariable("Game1.windowMan", windowMan.toString(16))
+    debug setVariable("Game1.windowMan", windowMan.toString(16))
 }
 
 onDetach {
-    setVariable("Game1.windowMan","None")
-    setVariable("Game1.windowMan.windows","None")
-    setVariable("OneShot window","None")
+    debug setVariable("Game1.windowMan","None")
+    debug setVariable("Game1.windowMan.windows","None")
+    debug setVariable("OneShot window","None")
 }
 
+let splits = Map.new()
+settings {
+    "Any% Splits" {
+        "Exit House" => exit_house_anypc key "exit_house_any%": true,
+        "Generator Powered On" => generator: true,
+        "Exit Barrens" => exit_barrens: true,
+        "Exit Alula's room" => alula: true,
+        "Exit Glen" => exit_glen_anypc: true,
+        "Enter Elevator" => enter_elevator_anypc key "enter_elevator_any%": true,
+        "Exit Factory (after getting Kip's card)" => exit_factory: true,
+        "Red X Room (game relaunch)" => redXroom: true,
+        "Ending" => anypc_end key "any%_end": true,
+    },
+    "Split for starting NG+ in Solstice runs" => start_ngplus key "start_ng+": false,
+    "New Game+ Splits" {
+        "Exit House" => exit_house_ngplus key "exit_house_ng+": true,
+        "Enter Deep Mines" => deep_mines: true,
+        "Enter Glen" => enter_glen: true,
+        "Slab Cutscene" => slab_cutscene: true,
+        "Exit Maize's room" => exit_maize: true,
+        "Exit Glen" => exit_glen_ngplus key "exit_glen_ng+": true,
+        "Enter Elevator with Plight" => enter_elevator_ngplus key "enter_elevator_ng+": true,
+        "Enter Study Room" => enter_study: true,
+        "Enter Credits Room" => enter_credits_room: false,
+        "Ending" => ngplus_end key "ng+_end": true,
+    },
+    "Achievement Splits" {
+        "Generator Shock" => shock: false,
+        "Ram Whisperer" => ram_whisperer: false,
+        "Extreme Bartering" => bartering: false,
+        "We Ride at Dawn" => we_ride_at_dawn: false,
+        "Secret (ram room)" => secret: true,
+        "Bookworm" => bookworm: false,
+        "Pancakes" => pancakes: false,
+        "Return (Niko wakes up in NG+)" => ret key "return": true,
+    }
+}
+setup {
+    splits["exit_house_any%"] = (org, cur) => !cur.beatTheGameOnce && org.mapId == 4 && cur.mapId == 13
+    splits["generator"] = (org,cur) => !cur.beatTheGameOnce && cur.mapId == 16 && !flag(org.flags,27)  && flag(cur.flags,27)
+    splits["exit_barrens"] = (org, cur) => !cur.beatTheGameOnce && org.mapId == 19 && cur.mapId == 27
+    splits["alula"] = (org, cur) => !cur.beatTheGameOnce && org.mapId == 40 && cur.mapId == 38 && cur.vars[12] == 4
+    splits["exit_glen_any%"] = (org, cur) => !cur.beatTheGameOnce && org.mapId == 46 && cur.mapId == 47
+    splits["enter_elevator_any%"] = (org, cur) => !cur.beatTheGameOnce && org.mapId == 48 && cur.mapId == 22
+    splits["exit_factory"] = (org, cur) => !cur.beatTheGameOnce && org.mapId == 112 && cur.mapId == 104 && flag(cur.flags,64)
+    splits["redXroom"] = (org,cur) => !cur.beatTheGameOnce && org.mapId == 97 && flag(org.flags,190) && org.oneshotWindow != 0 && cur.oneshotWindow == 0
+    splits["any%_end"] = (org, cur) => !cur.beatTheGameOnce && cur.mapId == 60 && cur.eventID == 12 && org.eventCommandIndex < 38 && cur.eventCommandIndex >= 39 && cur.eventCommandIndex < 220
+
+    splits["start_ng+"] = (org, cur) => cur.beatTheGameOnce && !org.isIgtActive && cur.isIgtActive
+
+    splits["exit_house_ng+"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 4 && cur.mapId == 13
+    splits["deep_mines"] = (org,cur) => cur.beatTheGameOnce && org.mapId == 195 && cur.mapId == 102
+    splits["enter_glen"] = (org, cur) => cur.beatTheGameOnce && org.mapId != 208 && cur.mapId == 208
+    splits["slab_cutscene"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 212 && cur.mapId == 67
+    splits["exit_maize"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 203 && cur.mapId == 202 && flag(cur.flags,247)
+    splits["exit_glen_ng+"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 239 && cur.mapId == 213
+    splits["enter_elevator_ng+"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 222 && cur.mapId == 228
+    splits["enter_study"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 222 && cur.mapId == 249
+    splits["enter_credits_room"] = (org, cur) => cur.beatTheGameOnce && org.mapId == 259 && cur.mapId == 243
+    splits["ng+_end"] = (org,cur) => cur.beatTheGameOnce && cur.mapId == 255 && cur.eventID == 3 && cur.eventPage != Some(-1) && org.eventCommandIndex < 153 && cur.eventCommandIndex >= 153
+
+    splits["shock"] = (org,cur) => !cur.beatTheGameOnce && cur.mapId == 16 && cur.eventID == 8 && cur.eventID == -1
+    splits["ram_whisperer"] = (org, cur) => !cur.beatTheGameOnce && cur.mapId == 29 && !flag(org.flags,14) && flag(cur.flags,14) && !flag(cur.flags,134)
+    splits["extreme_bartering"] = (org, cur) => !cur.beatTheGameOnce && cur.mapId == 37 && all_flags(cur.flags,[126,127,128,129,130,131,132,133]) && !all_flags(org.flags,[126,127,128,129,130,131,132,133])
+    splits["we_ride_at_dawn"] = (org, cur) => !cur.beatTheGameOnce && cur.mapId == 130 && flag(org.flags,79) && !flag(cur.flags,79) 
+    splits["secret"] = (org, cur) => !cur.beatTheGameOnce && org.mapId == 91 && cur.mapId == 135
+    splits["bookworm"] = (org, cur) => !cur.beatTheGameOnce && all_flags(cur.flags,[135,136,137,138,139,140,141]) && !all_flags(org.flags,[135,136,137,138,139,140,141])
+    splits["pancakes"] = (org, cur) => !cur.beatTheGameOnce && cur.mapId == 53 && flag(cur.flags,76) && !flag(org.flags,76) 
+    splits["return"] = (org,cur) => cur.beatTheGameOnce && cur.mapId == 2 && org.eventID == 7 && cur.eventID == -1 //the achievement itself is unlocked at a different time in this version, so the split is also changed to match
+}
+
+let splitsDone
+onStart {
+    splitsDone = Set.new()
+}
+
+split {
+    debug setVariable("Splits Done",splitsDone)
+    for { key, value } in splits {
+        if settings.enabled(key) && !splitsDone.contains(key) && value(old,current) {
+            splitsDone.insert(key)
+            return true;
+        }
+    }
+}
+
+let _start = false
+start {
+    if _start || (!old.isIgtActive && current.isIgtActive) {
+        _start = false
+        timerOffset = current.timers.system - current.timers.game
+        return true
+    }
+}
+
+reset {
+    if !old.isIgtActive && current.isIgtActive && !current.beatTheGameOnce {
+        _start = true
+        return true
+    }
+}
+
+let timerOffset = 0
 gameTime {
-    return Duration.fromFrames(current.timers.game,60)
+    return Duration.fromFrames(current.timers.system - timerOffset,60)
 }
-
 
 whileAttached {
-    setVariable("Game1.windowMan.windows", current.windows)
-    setVariable("OneShot window pointer",current.oneshotWindow.toString(16) else "None")
-    setVariable("Time (frames)",current.timers)
-    if _runtime == Runtime.DotNetFramework {
-        setVariable("Map ID", current._mapId)
+    debug {
+        setVariable("Game1.windowMan.windows", current.windows)
+        setVariable("OneShot window pointer",current.oneshotWindow.toString(16) else "None")
+        setVariable("Time (frames)",current.timers)
+        setVariable("Map ID", current.mapId)
+        setVariable("Event ID", current.eventID)
+        setVariable("Event Page", current.eventPage)
+        setVariable("Event Command Index", current.eventCommandIndex)
+        setVariable("Flags", current.flags)
+        setVariable("Vars", current.vars)
     }
 }
