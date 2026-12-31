@@ -67,6 +67,7 @@ state ["oneshot.exe", "oneshot"] {
         room = _room >> 1;
         _eventID: i32 at global_table, 0x10, 0x398, 0x0, 0x8, 0x18, 0x0, 0x18, 0x18;
         eventID = _eventID >> 1;
+        eventNameShort = process.readUtf8((process.follow(global_table,[0x0, 0x10, 0x398, 0x0, 0x8, 0x18, 0x0, 0x18, 0x50]) else 0) + 0x10, 32) else "";
         _eventLine: i32 at global_table, 0x10, 0x398, 0x0, 0x8, 0x18, 0x0, 0x18, 0x60;
         eventLine = _eventLine >> 1;
 
@@ -80,6 +81,7 @@ state ["oneshot.exe", "oneshot"] {
         _resetRamPuzzleOnce: i32? at global_table, 0x10, 0x7a8, 0x0, 0x8, 0x10, 0x20, 0x430;
         _books: [i64;7]? at global_table, 0x10, 0x7a8, 0x0, 0x8, 0x10, 0x20, 0x438;
         _beatTheGameOnce: i32? at global_table, 0x10, 0x7a8, 0x0, 0x8, 0x10, 0x20, 0x4C0;
+        _dreamX: i32? at global_table, 0x10, 0x7a8, 0x0, 0x8, 0x10, 0x20, 0x5E0;
         _maizeMadeBridges: i32? at global_table, 0x10, 0x7a8, 0x0, 0x8, 0x10, 0x20, 0x7B8;
 
         ramquestFinished = _ramquestFinished else 8;
@@ -91,6 +93,7 @@ state ["oneshot.exe", "oneshot"] {
         resetRamPuzzleOnce = _resetRamPuzzleOnce else 8;
         books = _books else null_book;
         beatTheGameOnce = _beatTheGameOnce else 8;
+        dreamX = _dreamX else 8;
         maizeMadeBridges = _maizeMadeBridges else 8;
 
         _alulaState: i32? at global_table, 0x10, 0x78, 0x0, 0x8, 0x10, 0x20, 0x60;
@@ -107,6 +110,7 @@ state ["oneshot.exe", "oneshot"] {
         room = _room >> 1;
         _eventID: i32 at global_table, 0x10, 0x198, 0x0, 0x8, 0x18, 0x0, 0x18, 0x18;
         eventID = _eventID >> 1;
+        eventNameShort = process.readUtf8((process.follow(global_table,[0x0, 0x10, 0x198, 0x0, 0x8, 0x18, 0x0, 0x18, 0x50]) else 0) + 0x10, 32) else "";
         _eventLine: i32 at global_table, 0x10, 0x198, 0x0, 0x8, 0x18, 0x0, 0x18, 0x60;
         eventLine = _eventLine >> 1;
 
@@ -122,6 +126,7 @@ state ["oneshot.exe", "oneshot"] {
         _resetRamPuzzleOnce: i32? at global_table, 0x10, 0x4D8, 0x0, 0x8, 0x10, 0x20, 0x430;
         _books: [i64;7]? at global_table, 0x10, 0x4D8, 0x0, 0x8, 0x10, 0x20, 0x438;
         _beatTheGameOnce: i32? at global_table, 0x10, 0x4D8, 0x0, 0x8, 0x10, 0x20, 0x4C0;
+        _dreamX: i32? at global_table, 0x10, 0x7a8, 0x0, 0x8, 0x10, 0x20, 0x5E0;
         _maizeMadeBridges: i32? at global_table, 0x10, 0x4D8, 0x0, 0x8, 0x10, 0x20, 0x7B8;
 
         ramquestFinished = _ramquestFinished else 8;
@@ -133,6 +138,7 @@ state ["oneshot.exe", "oneshot"] {
         resetRamPuzzleOnce = _resetRamPuzzleOnce else 8;
         books = _books else null_book;
         beatTheGameOnce = _beatTheGameOnce else 8;
+        dreamX = _dreamX else 8;
         maizeMadeBridges = _maizeMadeBridges else 8;
 
         _alulaState: i32? at global_table, 0x10, 0x698, 0x0, 0x8, 0x10, 0x20, 0x60;
@@ -149,6 +155,7 @@ state ["oneshot.exe", "oneshot"] {
         room = _room >> 1;
         _eventID: i32 at global_table, 0x10, 0x138, 0x0, 0x8, 0x18, 0x0, 0x18, 0x18;
         eventID = _eventID >> 1;
+        eventNameShort = process.readUtf8((process.follow(global_table,[0x0, 0x10, 0x138, 0x0, 0x8, 0x18, 0x0, 0x18, 0x50]) else 0) + 0x10, 32) else "";
         _eventLine: i32 at global_table, 0x10, 0x138, 0x0, 0x8, 0x18, 0x0, 0x18, 0x60;
         eventLine = _eventLine >> 1;
 
@@ -161,6 +168,7 @@ state ["oneshot.exe", "oneshot"] {
         _resetRamPuzzleOnce: i32? at global_table, 0x10, 0x4D8, 0x0, 0x8, 0x10, 0x20, 0x430;
         _books: [i64;7]? at global_table, 0x10, 0x4D8, 0x0, 0x8, 0x10, 0x20, 0x438;
         _beatTheGameOnce: i32? at global_table, 0x10, 0x4D8, 0x0, 0x8, 0x10, 0x20, 0x4C0;
+        _dreamX: i32? at global_table, 0x10, 0x7a8, 0x0, 0x8, 0x10, 0x20, 0x5E0;
         _maizeMadeBridges: i32? at global_table, 0x10, 0x4D8, 0x0, 0x8, 0x10, 0x20, 0x7B8;
 
         ramquestFinished = _ramquestFinished else 8;
@@ -172,6 +180,7 @@ state ["oneshot.exe", "oneshot"] {
         resetRamPuzzleOnce = _resetRamPuzzleOnce else 8;
         books = _books else null_book;
         beatTheGameOnce = _beatTheGameOnce else 8;
+        dreamX = _dreamX else 8;
         maizeMadeBridges = _maizeMadeBridges else 8;
 
         _alulaState: i32? at global_table, 0x10, 0x6F8, 0x0, 0x8, 0x10, 0x20, 0x60;
@@ -188,6 +197,7 @@ state ["oneshot.exe", "oneshot"] {
         room = _room >> 1;
         _eventID: i32 at global_table, 0x10, 0x6B8, 0x0, 0x8, 0x18, 0x0, 0x18, 0x18;
         eventID = _eventID >> 1;
+        eventNameShort = process.readUtf8((process.follow(global_table,[0x0, 0x10, 0x6B8, 0x0, 0x8, 0x18, 0x0, 0x18, 0x50]) else 0) + 0x10, 32) else "";
         _eventLine: i32 at global_table, 0x10, 0x6B8, 0x0, 0x8, 0x18, 0x0, 0x18, 0x60;
         eventLine = _eventLine >> 1;
 
@@ -214,6 +224,7 @@ state ["oneshot.exe", "oneshot"] {
         _book6: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x460;
         _book7: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x468;*/
         _beatTheGameOnce: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x4C0;
+        _dreamX: i32? at global_table, 0x10, 0x7a8, 0x0, 0x8, 0x10, 0x20, 0x5E0;
         _maizeMadeBridges: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x7B8;
 
         ramquestFinished = _ramquestFinished else 8;
@@ -225,6 +236,7 @@ state ["oneshot.exe", "oneshot"] {
         resetRamPuzzleOnce = _resetRamPuzzleOnce else 8;
         books = _books else null_book;
         beatTheGameOnce = _beatTheGameOnce else 8;
+        dreamX = _dreamX else 8;
         maizeMadeBridges = _maizeMadeBridges else 8;
 
         _alulaState: i32? at global_table, 0x10, 0x398, 0x0, 0x8, 0x10, 0x20, 0x60;
@@ -241,19 +253,33 @@ state ["oneshot.exe", "oneshot"] {
         room = _room >> 1;
         _eventID: i32 at global_table, 0x10, 0x698, 0x0, 0x8, 0x18, 0x0, 0x18, 0x18;
         eventID = _eventID >> 1;
+        eventNameShort = process.readUtf8((process.follow(global_table,[0x0, 0x10, 0x698, 0x0, 0x8, 0x18, 0x0, 0x18, 0x50]) else 0) + 0x10, 32) else "";
         _eventLine: i32 at global_table, 0x10, 0x698, 0x0, 0x8, 0x18, 0x0, 0x18, 0x60;
         eventLine = _eventLine >> 1;
 
-        ramquestFinished: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x70;
-        generatorOn: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0xD8;
-        kipGaveCard: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x200;
-        atePancakes: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x260;
-        roomba: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x278;
-        trades: [i64;8] at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x3F0;
-        resetRamPuzzleOnce: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x430;
-        books: [i64;7] at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x438;
-        beatTheGameOnce: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x4C0;
-        maizeMadeBridges: i32 at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x7B8;
+        _ramquestFinished: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x70;
+        _generatorOn: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0xD8;
+        _kipGaveCard: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x200;
+        _atePancakes: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x260;
+        _roomba: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x278;
+        _trades: [i64;8]? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x3F0;
+        _resetRamPuzzleOnce: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x430;
+        _books: [i64;7]? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x438;
+        _beatTheGameOnce: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x4C0;
+        _dreamX: i32? at global_table, 0x10, 0x7a8, 0x0, 0x8, 0x10, 0x20, 0x5E0;
+        _maizeMadeBridges: i32? at global_table, 0x10, 0x228, 0x0, 0x8, 0x10, 0x20, 0x7B8;
+
+        ramquestFinished = _ramquestFinished else 8;
+        generatorOn = _generatorOn else 8;
+        kipGaveCard = _kipGaveCard else 8;
+        atePancakes = _atePancakes else 8;
+        roomba = _roomba else 8;
+        trades = _trades else null_trade;
+        resetRamPuzzleOnce = _resetRamPuzzleOnce else 8;
+        books = _books else null_book;
+        beatTheGameOnce = _beatTheGameOnce else 8;
+        dreamX = _dreamX else 8;
+        maizeMadeBridges = _maizeMadeBridges else 8;
 
         _alulaState: i32? at global_table, 0x10, 0x3b8, 0x0, 0x8, 0x10, 0x20, 0x60;
         alulaState = _alulaState else 8;
@@ -269,6 +295,7 @@ state ["oneshot.exe", "oneshot"] {
         trades: [i64;8] = null_trade;
         books: [i64;7] = null_book;
         room = 0;
+        eventNameShort = "";
         eventID = 0;
         eventLine = 0;
         ramquestFinished = 0;
@@ -278,6 +305,7 @@ state ["oneshot.exe", "oneshot"] {
         roomba = 0;
         resetRamPuzzleOnce = 0;
         beatTheGameOnce = 0;
+        dreamX = 0;
         maizeMadeBridges = 0;
         alulaState = 0;
         sound = "";
@@ -356,6 +384,7 @@ setup {
     splits["exit_glen_any%"] = (org, cur) => cur.beatTheGameOnce == 0 && org.room == 46 && cur.room == 47
     splits["enter_elevator_any%"] = (org, cur) => cur.beatTheGameOnce == 0 && org.room == 48 && cur.room == 22
     splits["exit_factory"] = (org, cur) => cur.beatTheGameOnce == 0 && org.room == 112 && cur.room == 104 && cur.kipGaveCard == 20
+    splits["redXroom"] = (org,cur) => cur.beatTheGameOnce == 0 && cur.room == 97 && cur.dreamX == 20 && cur.eventNameShort == "/QUIT GAME"
     splits["any%_end"] = (org, cur) => cur.beatTheGameOnce == 0 && cur.room == 60 && cur.eventID == 12 && org.eventLine < 58 && cur.eventLine >= 58 && cur.eventLine < 220
 
     splits["start_ng+"] = (org, cur) => cur.beatTheGameOnce == 20 && cur.room == 1 && cur.sound == "Audio/SE/title_decsion.wav" && org._titleCursor == Some(1) && solsticeOffset != 0
@@ -419,6 +448,9 @@ onAttach {
         _ => Scripts.Old
     }
     setVariable("xScripts version", scripts)
+    if settings.use_igt {
+        timer.pauseGameTime()
+    }
     
     /*print(path_base)
     let oneshot = process.follow(module.address,[match build {
@@ -459,6 +491,9 @@ onStart {
     splitsDone = Set.new()
     solsticeOffset = 0
     split_on_relaunch = false
+    if settings.use_igt {
+        timer.pauseGameTime()
+    }
 }
 
 start {
@@ -484,13 +519,11 @@ reset {
         }
     }
 }
-
 split {
     if split_immediately {
         split_immediately = false
         return true
     }
-    
     for { key, value } in splits {
         if settings.enabled(key) && !splitsDone.contains(key) && value(old,current) {
             splitsDone.insert(key)
@@ -517,6 +550,7 @@ whileAttached {
     setVariable("safe", current.safeCode)
     setVariable("igtFrames", current.igtFrames)
     setVariable("eventID", current.eventID)
+    setVariable("eventName", current.eventNameShort)
     setVariable("room", current.room)
     setVariable("eventLine", current.eventLine)
     setVariable("sound", current.sound)
