@@ -32,11 +32,6 @@ enum Scripts {
     New
 }
 
-struct Switch {
-    val: i32, 
-    _pad: i32
-}
-
 let null_trade: [i64;8] = [8,8,8,8,8,8,8,8]
 let null_book: [i64;7] = [8,8,8,8,8,8,8]
 //let null_switches: [i64;250] = [8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,]
@@ -407,7 +402,7 @@ setup {
     splits["secret"] = (org, cur) => cur.beatTheGameOnce == 0 && org.room == 91 && cur.room == 135
     splits["bookworm"] = (org, cur) => cur.beatTheGameOnce == 0 && all_match(cur.books,20)
     splits["pancakes"] = (org, cur) => cur.beatTheGameOnce == 0 && cur.room == 53 && org.atePancakes != 20 && cur.atePancakes == 20
-    splits["return"] = (org,cur) => cur.beatTheGameOnce == 0 && ((cur.room == 60 && cur.eventID == 12 && cur.eventLine > 170 && cur.eventLine < 180) || (cur.room == 61 && cur.eventID == 3 && cur.eventLine > 110 && cur.eventLine < 113))
+    splits["return"] = (org,cur) => (cur.room == 60 && cur.eventID == 12 && cur.eventLine > 170 && cur.eventLine < 180) || (cur.room == 61 && cur.eventID == 3 && cur.eventLine > 110 && cur.eventLine < 113)
 }
 onAttach {
     if split_on_relaunch {
