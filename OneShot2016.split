@@ -18,6 +18,10 @@ Switches used:
 Variables used:
 12 - alula state
 */
+tickRate {
+    attached: 120,
+    detached: 30,
+}
 
 enum Build {
     Itch32,
@@ -506,7 +510,10 @@ let _start = false;
 reset {
     if old.sound != current.sound && current.sound == "Audio/SE/title_decision.wav" && current.room == 1 && old._titleCursor == Some(1)  {
         if scripts == Scripts.Old {
-            initialOffset = -current.igtFrames
+            initialOffset = match solsticeOffset {
+                0 => -current.igtFrames, //at the start of a run, make a new offset
+                _ => initialOffset-current.igtFrames //at start of Solstice segment, add another offset on top of the original one
+            }
         }
         if solsticeOffset == 0 {
             _start = true
