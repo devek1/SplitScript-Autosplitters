@@ -13,9 +13,12 @@ Variables used:
 
 state "RPG_RT.exe" {
     room: i32 at "RPG_RT.exe", 0xD1F70, 0x4;
-    helloTemp: bool at "RPG_RT.exe", 0xD1FF8, 0x20, 0x0;
-    func: i32 at "RPG_RT.exe", 0xD1FF8, 0x28, 0x0;
-    alulaState: i32 at "RPG_RT.exe", 0xD1FF8, 0x28, 0xA4;
+    _helloTemp: bool? at "RPG_RT.exe", 0xD1FF8, 0x20, 0x0;
+    helloTemp = _helloTemp else false;
+    _func: i32? at "RPG_RT.exe", 0xD1FF8, 0x28, 0x0;
+    func = _func else 0;
+    _alulaState: i32? at "RPG_RT.exe", 0xD1FF8, 0x28, 0xA4;
+    alulaState = _alulaState else 0;
 }
 
 settings {
@@ -43,8 +46,10 @@ split {
         (settings.end && current.room == 60 && old.func != 12 && current.func == 12)
 }
 whileAttached {
-    setVariable("room", current.room)
-    setVariable("helloTemp", current.helloTemp)
-    setVariable("alulaState", current.alulaState)
-    setVariable("func", current.func)
+    debug {
+        setVariable("room", current.room)
+        setVariable("helloTemp", current.helloTemp)
+        setVariable("alulaState", current.alulaState)
+        setVariable("func", current.func)
+    }
 }
